@@ -349,7 +349,6 @@ body.on-details main{padding-bottom:20px}
 .confirm .gcal{display:block;margin-top:14px;color:var(--silver-light);font-size:.9rem}
 
 footer{text-align:center;padding:10px 16px 28px;font-family:var(--font-head);letter-spacing:.3em;font-size:.75rem;color:var(--purple);font-weight:600;text-transform:uppercase}
-.demo-note{margin:0 auto 18px;width:max-content;max-width:92vw;text-align:center;background:var(--charcoal);color:var(--silver-light);border:1px solid var(--silver);padding:6px 14px;border-radius:999px;font-size:.72rem;display:none}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important}
@@ -548,7 +547,6 @@ footer{text-align:center;padding:10px 16px 28px;font-family:var(--font-head);let
 </main>
 
 <footer>Go Frogs · Horned Frogs · Class of 2026</footer>
-<div class="demo-note" id="demoNote">Demo mode — responses are saved only in this browser. Set GOOGLE_SCRIPT_URL to go live.</div>
 
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 <script>
@@ -556,7 +554,7 @@ footer{text-align:center;padding:10px 16px 28px;font-family:var(--font-head);let
    CONFIGURATION  —  edit these values
    ========================================================= */
 // 1) Paste your deployed Google Apps Script Web App URL here (ends in /exec)
-const GOOGLE_SCRIPT_URL =  'https://script.google.com/macros/s/AKfycbyJjK-sLHPIIx4PgK77iw6W0-JdgblbQPgv1IcUKuDejM6m2jbEPoxjYaXFqvHYL5L5BA/exec';
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyJjK-sLHPIIx4PgK77iw6W0-JdgblbQPgv1IcUKuDejM6m2jbEPoxjYaXFqvHYL5L5BA/exec';
 
 // 2) Save-the-date image — embedded below as a base64 JPEG so the page works as a single file.
 //    To swap it, replace the value with a file name ('save-the-date.png'), a full URL, or another data URI.
@@ -677,8 +675,6 @@ detailsBtn.addEventListener('click', () => {
 const img = $('#stdImg');
 img.addEventListener('error', () => { img.style.display='none'; $('#stdFallback').style.display='block'; });
 img.src = SAVE_THE_DATE_SRC;
-
-if (isDemo) $('#demoNote').style.display = 'block';
 
 const form = $('#rsvpForm'), nameEl = $('#name'), contactEl = $('#contact'), guestsEl = $('#guests');
 const detailsReveal = $('#detailsReveal'), submitReveal = $('#submitReveal');
