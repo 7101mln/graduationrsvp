@@ -45,6 +45,15 @@ button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
 input{font:inherit}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 :focus-visible{outline:3px solid var(--silver-light);outline-offset:3px}
+.music-btn{
+  position:fixed; top:max(10px, env(safe-area-inset-top)); right:12px; z-index:50;
+  width:44px; height:44px; border-radius:50%; font-size:1.2rem; line-height:1; color:#fff;
+  display:grid; place-items:center;
+  background:linear-gradient(180deg,var(--purple-mid),var(--purple-dark)); border:1.5px solid var(--silver);
+  box-shadow:0 4px 12px rgba(43,14,70,.35); transition:transform .18s ease;
+}
+.music-btn:hover{transform:scale(1.08)}
+.music-btn[hidden]{display:none}
 
 /* =========================================================
    HEADER / CREST
@@ -358,6 +367,10 @@ footer{text-align:center;padding:10px 16px 28px;font-family:var(--font-head);let
 
 <body>
 
+<!-- Background music: loops until an R.S.V.P is submitted -->
+<audio id="bgm" src="Pomp_and_Circumstance_March.mp3" loop preload="auto"></audio>
+<button id="musicBtn" class="music-btn" type="button" aria-label="Mute music" aria-pressed="false" title="Mute / unmute music">🔊</button>
+
 <header class="crest">
   <div class="crest-badge" aria-label="Horned Frogs">
     <!-- Stylised horned-frog head + football (inline SVG, swap freely) -->
@@ -657,6 +670,70 @@ function demoApi(p){
 }
 
 /* =========================================================
+   BACKGROUND MUSIC  —  plays on arrival, loops until an R.S.V.P is submitted
+   Browsers block sound until the visitor interacts with the page, so if autoplay is
+   refused the music starts on the very first tap / click / key press instead.
+   ========================================================= */
+const bgm = $('#bgm'), musicBtn = $('#musicBtn');
+const music = { muted:false, done:false };
+bgm.volume = 0.6;
+const GESTURES = ['pointerdown','pointerup','touchend','click','keydown'];
+function stopListening(){ GESTURES.forEach(ev => document.removeEventListener(ev, onGesture, true)); }
+function tryPlay(){
+  if (music.done || music.muted) return;
+  const p = bgm.play();
+  if (p && p.then) p.then(stopListening).catch(() => {});   // refused: wait for the next gesture
+}
+function onGesture(){ tryPlay(); }
+GESTURES.forEach(ev => document.addEventListener(ev, onGesture, true));
+tryPlay();
+bgm.addEventListener('canplay', tryPlay);
+bgm.addEventListener('error', () => { music.done = true; musicBtn.hidden = true; stopListening(); });
+musicBtn.addEventListener('click', () => {
+  music.muted = !music.muted;
+  musicBtn.textContent = music.muted ? '🔇' : '🔊';
+  musicBtn.setAttribute('aria-label', music.muted ? 'Unmute music' : 'Mute music');
+  musicBtn.setAttribute('aria-pressed', String(music.muted));
+  if (music.muted) bgm.pause(); else { const p = bgm.play(); if (p && p.catch) p.catch(() => {}); }
+});
+function stopMusic(){                                        // called when an R.S.V.P is saved
+  if (music.done) return;
+  music.done = true; stopListening(); musicBtn.hidden = true;
+  const v0 = bgm.volume, t0 = Date.now();
+  const iv = setInterval(() => {
+    const k = Math.min(1, (Date.now() - t0) / 1500);
+    bgm.volume = Math.max(0, v0 * (1 - k));
+    if (k >= 1){ clearInterval(iv); bgm.pause(); bgm.currentTime = 0; }
+  }, 50);
+}
+
+/* =========================================================
+   VISITOR LOG  —  one row per page load in the "Visitors" tab of the Google Sheet
+   ========================================================= */
+function logVisit(){
+  if (isDemo) return;
+  try{
+    let vid = '', visits = 1;
+    try{
+      vid = localStorage.getItem('ansel_vid') || '';
+      if (!vid){ vid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem('ansel_vid', vid); }
+      visits = (parseInt(localStorage.getItem('ansel_visits'), 10) || 0) + 1;
+      localStorage.setItem('ansel_visits', String(visits));
+    }catch(_){}
+    const info = {
+      action:'track', visitorId:vid, visitNumber:visits,
+      page:location.href.slice(0,300), referrer:(document.referrer || '').slice(0,300),
+      language:navigator.language || '', timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone || ''),
+      screen:screen.width + 'x' + screen.height, viewport:innerWidth + 'x' + innerHeight,
+      userAgent:(navigator.userAgent || '').slice(0,300), website:''
+    };
+    fetch(GOOGLE_SCRIPT_URL, {method:'POST', mode:'no-cors', keepalive:true,
+      headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(info)}).catch(() => {});
+  }catch(_){}
+}
+logVisit();
+
+/* =========================================================
    ENVELOPE FLOW
    ========================================================= */
 const scene = $('#scene'), sealBtn = $('#sealBtn'), hint = $('#hint');
@@ -821,6 +898,7 @@ form.addEventListener('submit', async e => {
    CONFIRMATION + CONFETTI
    ========================================================= */
 function showConfirmation(rec, result){
+  stopMusic();
   $('#formCard').hidden = true;
   const card = $('#confirmCard'); card.hidden = false;
   const yes = rec.status === 'Yes';
