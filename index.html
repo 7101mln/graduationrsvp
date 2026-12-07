@@ -216,7 +216,7 @@ body.on-details main{padding-bottom:20px}
 #view-details .choice .t b{display:block;margin:0 0 1px}
 #view-details .field{margin-top:12px}
 #view-details .field label{font-size:.68rem;letter-spacing:.08em}
-#view-details .field input[type=text]{padding:10px 11px;font-size:.9rem;border-radius:9px}
+#view-details .field input[type=text],#view-details .field input[type=tel]{padding:10px 11px;font-size:.9rem;border-radius:9px}
 #view-details .stepper button{width:40px;height:42px;font-size:1.3rem}
 #view-details .stepper input{width:48px;height:42px;font-size:1.05rem}
 #view-details .btn{padding:11px 14px;min-height:44px;font-size:.78rem;letter-spacing:.08em;width:100%}
@@ -247,7 +247,7 @@ body.on-details main{padding-bottom:20px}
   #view-details .card h2{font-size:1.2rem}
   #view-details .choice .t{white-space:nowrap;font-size:.95rem}
   #view-details .field label{font-size:.78rem;letter-spacing:.14em}
-  #view-details .field input[type=text]{padding:14px 16px;font-size:1rem}
+  #view-details .field input[type=text],#view-details .field input[type=tel]{padding:14px 16px;font-size:1rem}
   #view-details .btn{width:auto;padding:15px 30px;font-size:.98rem;letter-spacing:.14em}
   #view-details .confirm .actions{flex-direction:row}
 }
@@ -483,9 +483,9 @@ footer{text-align:center;padding:10px 16px 28px;font-family:var(--font-head);let
             <label for="name">Full Name</label>
             <input type="text" id="name" name="name" placeholder="e.g. Jane Doe" autocomplete="name" maxlength="100" required>
           </div>
-          <div class="field">
-            <label for="contact">Email or Phone <em>(optional — helps you update later)</em></label>
-            <input type="text" id="contact" name="contact" placeholder="you@email.com or 555-123-4567" autocomplete="email" maxlength="120">
+          <div class="field" id="contactField">
+            <label for="contact">Phone Number <em>(required — you’ll need it to update your R.S.V.P later)</em></label>
+            <input type="tel" id="contact" name="contact" placeholder="555-123-4567" autocomplete="tel" inputmode="tel" maxlength="20" required>
           </div>
           <input class="hp" type="text" name="website" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 
@@ -519,8 +519,8 @@ footer{text-align:center;padding:10px 16px 28px;font-family:var(--font-head);let
             <input type="text" id="lkName" placeholder="Full name" maxlength="100" autocomplete="name">
           </div>
           <div class="field">
-            <label for="lkContact">Email or Phone <em>(only if you added one)</em></label>
-            <input type="text" id="lkContact" placeholder="Optional" maxlength="120">
+            <label for="lkContact">Phone Number <em>(the one you R.S.V.P’d with)</em></label>
+            <input type="tel" id="lkContact" placeholder="555-123-4567" autocomplete="tel" inputmode="tel" maxlength="20">
           </div>
           <div class="msg" id="lkMsg" role="status"></div>
           <div class="submit-row" style="margin-top:16px">
@@ -596,6 +596,18 @@ function setLoading(btn, on, label){
   if (label) btn.querySelector('.label').textContent = label;
 }
 function clamp(n, lo, hi){ return Math.min(hi, Math.max(lo, n)); }
+
+/* Phone numbers only: returns a clean number, or null if it isn't a valid phone number */
+function normalizePhone(raw){
+  const s = String(raw || '').trim();
+  if (!s || /[^0-9+\s().\-]/.test(s)) return null;        // letters, @ and other symbols are rejected
+  const plus = s.charAt(0) === '+';
+  let d = s.replace(/\D/g, '');
+  if (d.length === 11 && d.charAt(0) === '1') d = d.slice(1);   // drop the US country code
+  if (d.length < 10 || d.length > 15) return null;
+  if (d.length === 10) return d.slice(0,3) + '-' + d.slice(3,6) + '-' + d.slice(6);
+  return (plus ? '+' : '') + d;
+}
 
 /* =========================================================
    BACKEND (Google Apps Script)  —  actions: submit | lookup
@@ -704,6 +716,11 @@ guestsEl.addEventListener('input', () => { if (guestsEl.value !== '') { guestsEl
 guestsEl.addEventListener('blur',  () => { guestsEl.value = clamp(parseInt(guestsEl.value,10)||1, 1, MAX_GUESTS); syncStepper(); });
 syncStepper();
 
+/* Phone fields accept digits and + ( ) - . space only */
+['#contact', '#lkContact'].forEach(sel => $(sel).addEventListener('input', e => {
+  e.target.value = e.target.value.replace(/[^0-9+\s().\-]/g, '');
+}));
+
 /* Lookup / update an existing RSVP */
 const lookupToggle = $('#lookupToggle'), lookupPanel = $('#lookupPanel');
 lookupToggle.addEventListener('click', () => {
@@ -717,12 +734,14 @@ $('#lookupBtn').addEventListener('click', async () => {
   const lkMsg = $('#lkMsg'), btn = $('#lookupBtn');
   const name = $('#lkName').value.trim();
   if (name.length < 2){ showMsg(lkMsg, 'Please enter the full name you used to R.S.V.P.', 'error'); return; }
+  const phone = normalizePhone($('#lkContact').value);
+  if (!phone){ showMsg(lkMsg, 'Please enter the phone number you used to R.S.V.P (digits only, e.g. 555-123-4567).', 'error'); return; }
   setLoading(btn, true);
   showMsg(lkMsg, '');
   try{
-    const data = await api({action:'lookup', name, contact:$('#lkContact').value.trim()});
+    const data = await api({action:'lookup', name, contact:phone});
     if (!data.found){
-      showMsg(lkMsg, "We couldn't find an R.S.V.P under that name. Check the spelling, or just submit a new one above. (A “No” is saved without a name, so use “Edit My R.S.V.P” right after submitting, or send a new response.)", 'error');
+      showMsg(lkMsg, "We couldn't find an R.S.V.P under that name. Check the spelling and phone number, or just submit a new one above. (A “No” is saved without a name, so use “Edit My R.S.V.P” right after submitting, or send a new response.)", 'error');
     }else{
       loadIntoForm(data.record);
       showMsg(lkMsg, 'Found it! Your previous answer is loaded below. Make your changes and re-submit.', 'info');
@@ -752,16 +771,23 @@ form.addEventListener('submit', async e => {
   e.preventDefault();
   showMsg(formMsg, '');
   $('#nameField').classList.remove('invalid');
+  $('#contactField').classList.remove('invalid');
 
   if (!state.status){ showMsg(formMsg, 'Please choose Yes or No first.', 'error'); return; }
   const typed = nameEl.value.replace(/\s+/g,' ').trim();
   let name = '', guestCount = 0, contact = '';
   if (state.status === 'Yes'){
-    name = typed; contact = contactEl.value.trim();
+    name = typed;
     if (name.length < 2){
       $('#nameField').classList.add('invalid'); nameEl.focus();
       showMsg(formMsg, 'Please enter your full name.', 'error'); return;
     }
+    contact = normalizePhone(contactEl.value);
+    if (!contact){
+      $('#contactField').classList.add('invalid'); contactEl.focus();
+      showMsg(formMsg, 'Please enter a valid phone number (digits only, e.g. 555-123-4567). It is required so you can update your R.S.V.P later.', 'error'); return;
+    }
+    contactEl.value = contact;
     guestCount = parseInt(guestsEl.value, 10);
     if (!(guestCount >= 1 && guestCount <= MAX_GUESTS)){
       showMsg(formMsg, `Guest count must be between 1 and ${MAX_GUESTS}.`, 'error'); return;
