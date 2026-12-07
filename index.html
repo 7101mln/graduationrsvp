@@ -122,11 +122,13 @@ main{max-width:640px;margin:0 auto;padding:8px 16px 48px}
 }
 .front .address b{display:block;font-style:normal;font-family:var(--font-head);letter-spacing:.2em;font-size:.68rem;color:#fff;text-transform:uppercase}
 .front .rsvp-by{
-  position:absolute; left:50%; top:7%; transform:translateX(-50%); width:78%; text-align:center; pointer-events:none;
-  font-family:var(--font-script); font-style:italic; line-height:1.3; color:var(--silver-light);
-  font-size:clamp(.68rem, calc(var(--env-w) * .031), .92rem); text-shadow:0 1px 2px rgba(0,0,0,.55);
+  position:absolute; left:50%; top:3.5%; transform:translateX(-50%); width:max-content; max-width:94%;
+  text-align:center; pointer-events:none; padding:4px 12px 5px; border-radius:10px;
+  background:rgba(20,6,34,.55); border:1px solid rgba(255,255,255,.28);
+  font-family:var(--font-script); font-style:italic; line-height:1.3; color:#fff;
+  font-size:clamp(.8rem, calc(var(--env-w) * .038), 1.2rem); text-shadow:0 1px 3px rgba(0,0,0,.7);
 }
-.front .rsvp-by strong{display:block;font-style:normal;font-family:var(--font-head);letter-spacing:.06em;color:#fff;font-weight:600}
+.front .rsvp-by strong{display:block;font-style:normal;font-family:var(--font-head);font-size:1.12em;letter-spacing:.06em;color:#fff;font-weight:700}
 .seal{
   position:absolute; left:50%; top:50%; width:clamp(96px,28%,128px); aspect-ratio:1;
   transform:translate(-50%,-50%); border-radius:50%;
