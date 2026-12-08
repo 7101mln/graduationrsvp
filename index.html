@@ -83,7 +83,7 @@ header.crest{
 /* =========================================================
    VIEW SWITCHING
    ========================================================= */
-main{max-width:640px;margin:0 auto;padding:8px 16px 48px}
+main{max-width:640px;margin:0 auto;padding:8px 16px 28px}
 .view{display:none}
 .view.active{display:block;animation:viewIn .7s ease both}
 @keyframes viewIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
@@ -97,6 +97,8 @@ main{max-width:640px;margin:0 auto;padding:8px 16px 48px}
   transition:opacity .6s ease, transform .7s ease;
 }
 .env-stage.leaving{opacity:0;transform:translateY(-40px) scale(.96);pointer-events:none}
+/* On short screens (small laptops) use a slightly smaller envelope so the whole page fits without scrolling */
+@media (max-height:780px) and (min-width:560px){ :root{ --env-w:min(92vw, 380px) } }
 .scene{perspective:1500px; width:var(--env-w); height:var(--env-h)}
 .flipper{
   position:relative; width:100%; height:100%;
@@ -144,8 +146,8 @@ main{max-width:640px;margin:0 auto;padding:8px 16px 48px}
 @keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
 .seal .rsvp{font-family:var(--font-head);font-weight:700;font-size:clamp(1.05rem,4.4vw,1.45rem);letter-spacing:.08em;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.5)}
 .seal .hf{font-family:var(--font-head);font-size:.5rem;letter-spacing:.2em;color:var(--silver-light);text-transform:uppercase}
-.hint{margin-top:26px;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;color:var(--purple);font-weight:600;transition:opacity .4s}
-.hint.gone{opacity:0}
+.hint{margin-top:26px;max-height:40px;overflow:hidden;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;color:var(--purple);font-weight:600;transition:opacity .4s, max-height .5s ease .3s, margin-top .5s ease .3s}
+.hint.gone{opacity:0;max-height:0;margin-top:0}
 
 /* ---- Back (flap + letter) ---- */
 .back{ transform:rotateY(180deg); perspective:900px }
@@ -174,7 +176,7 @@ main{max-width:640px;margin:0 auto;padding:8px 16px 48px}
 .scene.opened .letter{transform:translateY(-70%)}
 
 .cta-wrap{
-  margin-top:28px; min-height:56px; opacity:0; transform:translateY(14px);
+  margin-top:16px; min-height:56px; opacity:0; transform:translateY(14px);
   transition:opacity .7s ease, transform .7s ease; pointer-events:none;
 }
 .cta-wrap.show{opacity:1;transform:none;pointer-events:auto}
