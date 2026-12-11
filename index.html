@@ -372,6 +372,11 @@ footer{text-align:center;padding:10px 16px 28px;font-family:var(--font-head);let
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important}
 }
+
+.closed-note{text-align:center;padding:8px 4px 4px}
+.closed-note .lock{font-size:2.2rem;line-height:1}
+.closed-note h2{margin:10px 0 8px}
+.closed-note p{margin:0 auto;max-width:34ch;color:var(--silver);line-height:1.5}
 </style>
 </head>
 
@@ -776,6 +781,17 @@ const img = $('#stdImg');
 img.addEventListener('error', () => { img.style.display='none'; $('#stdFallback').style.display='block'; });
 img.src = SAVE_THE_DATE_SRC;
 
+const RSVP_OPEN = false; /* set to true to reopen R.S.V.P */
+if (!RSVP_OPEN){
+  const fc = document.getElementById('formCard');
+  Array.from(fc.children).forEach(el => { el.style.display = 'none'; el.setAttribute('aria-hidden','true'); });
+  fc.querySelectorAll('input,button,select,textarea').forEach(el => { el.disabled = true; });
+  const note = document.createElement('div');
+  note.className = 'closed-note';
+  note.innerHTML = '<div class="lock" aria-hidden="true">🎓</div><h2>R.S.V.P is now closed</h2><p>The R.S.V.P deadline was Wednesday, December 9, 2026, and responses are no longer being accepted. Thank you to everyone who replied!</p><p style="margin-top:10px">Questions? Please contact the family directly.</p>';
+  fc.appendChild(note);
+  const db = document.getElementById('detailsBtn'); if (db) db.innerHTML = 'View Details \u279c';
+}
 const form = $('#rsvpForm'), nameEl = $('#name'), contactEl = $('#contact'), guestsEl = $('#guests');
 const detailsReveal = $('#detailsReveal'), submitReveal = $('#submitReveal');
 const formMsg = $('#formMsg'), topMsg = $('#topMsg'), submitBtn = $('#submitBtn');
@@ -819,6 +835,7 @@ lookupToggle.addEventListener('click', () => {
 });
 
 $('#lookupBtn').addEventListener('click', async () => {
+  if (!RSVP_OPEN) return;
   const lkMsg = $('#lkMsg'), btn = $('#lookupBtn');
   const name = $('#lkName').value.trim();
   if (name.length < 2){ showMsg(lkMsg, 'Please enter the full name you used to R.S.V.P.', 'error'); return; }
@@ -857,6 +874,7 @@ function loadIntoForm(rec){
 /* Submit */
 form.addEventListener('submit', async e => {
   e.preventDefault();
+  if (!RSVP_OPEN) return;
   showMsg(formMsg, '');
   $('#nameField').classList.remove('invalid');
   $('#contactField').classList.remove('invalid');
